@@ -145,7 +145,8 @@ if (estranhas.length > 0) {
   console.error(`Regra desconhecida: ${estranhas.join(', ')}. Existem: ${[...conhecidas].join(', ')}`)
   process.exit(2)
 }
-const precisa = ['node_modules/eslint', 'api/node_modules/.prisma/client/index.js', 'web/node_modules/typescript']
+// O schema.prisma só aparece depois do prisma generate; antes, o pacote traz um cliente vazio, e os erros de tipo enganam.
+const precisa = ['node_modules/eslint', 'api/node_modules/.prisma/client/schema.prisma', 'web/node_modules/typescript']
 const falta = precisa.filter((caminho) => !existsSync(path.join(RAIZ, caminho)))
 if (falta.length > 0) {
   console.error('Faltam dependências nesta cópia. Rode antes: node scripts/subir.mjs')
