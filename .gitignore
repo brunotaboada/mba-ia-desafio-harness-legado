@@ -1,3 +1,5 @@
 node_modules
 .env
-dist
+.balcao
+/api/dist
+/web/dist

@@ -1,0 +1,21 @@
+{
+  "name": "balcao-harness",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "subir": "node scripts/subir.mjs",
+    "derrubar": "node scripts/derrubar.mjs",
+    "gates": "node scripts/gates.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "knip": "^6.58.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}
