@@ -27,7 +27,7 @@ function rodar(nome, argumentos, pasta = '.') {
     filho.stderr.on('data', (parte) => (erros += parte))
     filho.on('close', (codigo) => {
       writeFileSync(path.join(LOGS, `${nome}.log`), `${saida}\n${erros}`)
-      pronto({ nome, codigo, saida })
+      pronto({ nome, codigo, saida, erros })
     })
   })
 }
@@ -76,6 +76,10 @@ async function testes() {
     if (ruins.length === 0 && status !== 'passed') ruins.push(message || 'o arquivo não rodou')
     return ruins.map((detalhe) => ({ regra: 'G3', arquivo: relativo(name), detalhe }))
   })
+  // Promessa quebrada fora de um teste reprova a rodada, mas só a saída em texto diz de qual arquivo veio.
+  for (const [, arquivo] of resultado.erros.matchAll(/originated in "(.+?)" test file/g)) {
+    violacoes.push({ regra: 'G3', arquivo: relativo(path.join('api', arquivo)), detalhe: 'erro fora dos testes' })
+  }
   return semSilencio('G3', 'api/vitest.config.mts', resultado, violacoes)
 }
 
@@ -100,7 +104,7 @@ async function codigoMorto(projeto) {
       })),
     ),
   )
-  return semSilencio('G10', `${projeto}/knip.json`, resultado, violacoes)
+  return semSilencio('G10', `código morto de ${projeto}/`, resultado, violacoes)
 }
 
 const ROTULOS_DO_KNIP = {

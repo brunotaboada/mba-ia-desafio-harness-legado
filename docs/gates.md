@@ -15,7 +15,7 @@
 | G7 | `openai` fora de `api/src/integrations/` | idem | use o `AiClient` |
 | G8 | `web/` importando arquivo de `api/` | idem | declare o tipo em `web/src/api/` |
 | G9 | import circular em `api/src/` ou `web/src/` | idem | leve o que é comum para um terceiro arquivo |
-| G10 | arquivo, export ou dependência sem uso em `api/` e `web/` | Knip, em `api/knip.json` e `web/knip.json` | apague |
+| G10 | arquivo, export ou dependência sem uso em `api/` e `web/` | Knip, em `api/knip.json` e `web/knip.config.js` | apague |
 
 O verificador de arquitetura usa o compilador do TypeScript, e não busca de texto. Ele conta import só de tipo, `require`, `import()`, `export from` e `import('x').Tipo`. Na G5, segue o tipo: `const { env } = process` também é violação.
 

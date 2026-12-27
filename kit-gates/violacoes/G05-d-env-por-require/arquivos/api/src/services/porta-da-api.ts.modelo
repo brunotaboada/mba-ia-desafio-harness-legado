@@ -1,0 +1,6 @@
+import { createRequire } from 'node:module'
+
+const carregar = createRequire(__filename)
+const { env } = carregar('node:process') as NodeJS.Process
+
+export const portaDaApi = env.PORT

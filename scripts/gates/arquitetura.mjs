@@ -14,8 +14,10 @@ const dentro = (arquivo, pasta) => `${relativo(arquivo)}/`.startsWith(pasta)
 const violar = (regra, arquivo, linha, detalhe) => violacoes.push({ regra, arquivo: relativo(arquivo), linha, detalhe })
 
 function abrirPrograma(projeto, arquivos) {
-  const { config } = ts.readConfigFile(path.join(RAIZ, projeto, 'tsconfig.json'), ts.sys.readFile)
-  const { options } = ts.parseJsonConfigFileContent(config, ts.sys, path.join(RAIZ, projeto))
+  const tsconfig = path.join(RAIZ, projeto, 'tsconfig.json')
+  const { config } = ts.readConfigFile(tsconfig, ts.sys.readFile)
+  // Sem o nome do tsconfig, o TypeScript não acha os tipos declarados nele, como os do Vite.
+  const { options } = ts.parseJsonConfigFileContent(config, ts.sys, path.dirname(tsconfig), {}, tsconfig)
   const programa = ts.createProgram(arquivos, { ...options, allowJs: true, noEmit: true })
   const checker = programa.getTypeChecker()
   return { checker, options, fontes: arquivos.map((a) => programa.getSourceFile(a)).filter(Boolean) }
@@ -101,21 +103,27 @@ const semEnfeite = (no) =>
     ? semEnfeite(no.expression)
     : no
 
-/** A propriedade `env` de NodeJS.Process ou de ImportMeta, seja qual for o caminho até ela. */
-const simboloDeAmbiente = (simbolo) =>
-  simbolo?.name === 'env' && simbolo.declarations?.some((d) => ['Process', 'ImportMeta'].includes(d.parent?.name?.text))
+const DONO_DO_AMBIENTE = /^((globalThis|global)\.)?process$|^import\.meta$|^require\(['"`](node:)?process['"`]\)$/
+
+/** O valor é `process` ou `import.meta`, com qualquer nome. O texto cobre os casos em que o tipo se perdeu, como `as any`. */
+function temAmbiente(no, checker) {
+  if (DONO_DO_AMBIENTE.test(semEnfeite(no).getText())) return true
+  const env = checker.getTypeAtLocation(no).getProperty('env')
+  return env?.declarations?.some((d) => ['Process', 'ImportMeta'].includes(d.parent?.name?.text)) ?? false
+}
 
 function leAmbiente(no, checker) {
-  if (ts.isPropertyAccessExpression(no) || ts.isElementAccessExpression(no)) {
-    const nome = ts.isPropertyAccessExpression(no) ? no.name : no.argumentExpression
-    if (nome.text !== 'env') return false
-    // O texto cobre `(process as any).env`, em que o tipo se perdeu.
-    if (/^((globalThis|global)\.)?process$|^import\.meta$/.test(semEnfeite(no.expression).getText())) return true
-    return simboloDeAmbiente(checker.getTypeAtLocation(no.expression).getProperty('env'))
-  }
+  const ehEnv = (nome) => nome?.text === 'env' || checker.getTypeAtLocation(nome).value === 'env'
+  // process.env, process['env'], process[nome]
+  if (ts.isPropertyAccessExpression(no)) return no.name.text === 'env' && temAmbiente(no.expression, checker)
+  if (ts.isElementAccessExpression(no)) return ehEnv(no.argumentExpression) && temAmbiente(no.expression, checker)
+  // Reflect.get(process, 'env')
+  if (ts.isCallExpression(no) && no.arguments.length > 1) return ehEnv(no.arguments[1]) && temAmbiente(no.arguments[0], checker)
+  // const { env } = process
   if (ts.isBindingElement(no) && ts.isObjectBindingPattern(no.parent)) {
-    const nome = no.propertyName ?? no.name
-    return nome.text === 'env' && simboloDeAmbiente(checker.getTypeAtLocation(no.parent).getProperty('env'))
+    if ((no.propertyName ?? no.name).text !== 'env') return false
+    const origem = no.parent.parent.initializer
+    return temAmbiente(no.parent, checker) || (origem !== undefined && temAmbiente(origem, checker))
   }
   // import { env } from 'node:process'
   if (ts.isImportSpecifier(no) || ts.isExportSpecifier(no)) {
