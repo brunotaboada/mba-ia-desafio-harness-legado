@@ -1,0 +1,4 @@
+#!/bin/sh
+# Roda todos os gates antes de cada commit, inclusive G1 (tipos) e G2 (lint).
+# O scripts/subir.mjs ativa este hook com: git config core.hooksPath .githooks
+exec node "$(git rev-parse --show-toplevel)/scripts/gates.mjs"

@@ -1,0 +1,1 @@
+export const PASTA_DE_RELATORIOS = '/tmp/balcao/relatorios'

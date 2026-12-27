@@ -1,0 +1,5 @@
+import type { Ticket } from '@prisma/client'
+
+export function estaVelho(chamado: Ticket, limite: Date): boolean {
+  return chamado.updatedAt < limite
+}

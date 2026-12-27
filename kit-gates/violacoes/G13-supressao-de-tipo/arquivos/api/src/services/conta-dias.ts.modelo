@@ -1,0 +1,4 @@
+export function contarDias(inicio: Date, fim: Date): number {
+  // @ts-expect-error a subtração de datas funciona
+  return (fim - inicio) / 86_400_000
+}
