@@ -11,7 +11,7 @@ const violar = (arquivo, linha, detalhe) => violacoes.push({ regra: 'G14', arqui
 const scripts = new Map(
   ['.', 'api', 'web', 'blackbox'].map((pasta) => [pasta, JSON.parse(ler(`${pasta}/package.json`)).scripts ?? {}]),
 )
-const DO_NPM = new Set(['ci', 'install', 'run'])
+const DO_NPM = new Set(['ci', 'install', 'uninstall', 'run'])
 
 /** Trechos entre crases, linhas de bloco de código e destinos de link. */
 function trechos(texto) {

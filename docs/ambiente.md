@@ -23,6 +23,10 @@ A pasta `.balcao` está fora do Git. Derrube a cópia antes de apagar a pasta do
 3. Sobe o Postgres, gera o Prisma Client e roda as migrations e a seed, que não duplica nada.
 4. Inicia API, worker e front, e só termina quando os três respondem.
 
+## Mexer em dependência
+
+Instale ou remova com `npm install <pacote>` ou `npm uninstall <pacote>` dentro de `api/`, `web/` ou da raiz, e leia o diff do lockfile antes do commit: só as entradas daquele pacote podem mudar. Algumas versões do npm reescrevem metadados de pacotes que ninguém tocou. Nesse caso, desfaça e refaça a mudança só no que é seu. Para instalar o que já está no lockfile, use a subida ou `npm ci`.
+
 ## Configuração pessoal
 
 A API lê um `.env` opcional dentro de `api/`; o modelo é `api/.env.example`. Serve para a IA real: `AI_MODE=openai` e `OPENAI_API_KEY`. Portas, banco, anexos e origem do front vêm sempre da subida.
