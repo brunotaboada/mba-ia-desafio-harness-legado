@@ -6,12 +6,13 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "tsx watch --env-file=.env src/main.ts",
-    "start": "tsx --env-file=.env src/main.ts",
-    "worker": "tsx --env-file=.env src/jobs/triage-worker.ts",
-    "seed": "tsx --env-file=.env prisma/seed.ts",
+    "dev": "tsx watch --clear-screen=false --env-file-if-exists=.env src/main.ts",
+    "start": "tsx --env-file-if-exists=.env src/main.ts",
+    "worker": "tsx watch --clear-screen=false --env-file-if-exists=.env src/jobs/triage-worker.ts",
+    "seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
     "test": "vitest run",
-    "test:integration": "vitest run --config vitest.integration.config.mts"
+    "test:integration": "vitest run --config vitest.integration.config.mts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
@@ -19,7 +20,6 @@
     "cors": "^2.8.6",
     "express": "^4.22.3",
     "jsonwebtoken": "^9.0.3",
-    "lodash": "^4.18.1",
     "multer": "^2.4.0",
     "openai": "^7.27.0",
     "zod": "^4.6.5"

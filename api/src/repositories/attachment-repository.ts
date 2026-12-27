@@ -1,28 +1,17 @@
-import { Attachment } from '@prisma/client'
+import { Attachment } from '../domain/ticket'
 import { prisma } from './prisma'
 
-export type NewAttachment = {
-  ticketId: string
-  uploaderId: string
-  originalName: string
-  storedName: string
-  mimeType: string
-  sizeBytes: number
-}
-
 export interface AttachmentRepository {
-  create(data: NewAttachment): Promise<Attachment>
+  create(data: Omit<Attachment, 'id' | 'createdAt'>): Promise<Attachment>
   findById(id: string): Promise<Attachment | null>
 }
 
-export class PrismaAttachmentRepository implements AttachmentRepository {
-  create(data: NewAttachment) {
+export const attachmentRepository: AttachmentRepository = {
+  create(data) {
     return prisma.attachment.create({ data })
-  }
+  },
 
-  findById(id: string) {
+  findById(id) {
     return prisma.attachment.findUnique({ where: { id } })
-  }
+  },
 }
-
-export const attachmentRepository = new PrismaAttachmentRepository()

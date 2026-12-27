@@ -1,52 +1,49 @@
 import { describe, expect, it } from 'vitest'
-import { AttachmentService } from './attachment-service'
-import { TicketService } from './ticket-service'
+import { DomainError } from '../domain/errors'
+import { Attachment, Ticket } from '../domain/ticket'
+import { CurrentUser } from '../domain/user'
+import { AttachmentRepository } from '../repositories/attachment-repository'
+import { AttachmentService, UploadedFile } from './attachment-service'
 
-function fakeTicketService(ticket: any) {
-  return {
-    getById: async (user: any, id: string) => {
-      if (id !== ticket.id || (user.role === 'customer' && user.id !== ticket.customerId)) {
-        const { HttpError } = await import('../http/errors')
-        throw new HttpError(404, 'not_found', 'Chamado não encontrado')
-      }
-      return ticket
-    },
-  } as unknown as TicketService
+const ticketDoCliente = { id: 't1', customerId: 'c1' } as Ticket
+
+const tickets = {
+  async getById(user: CurrentUser, id: string) {
+    if (id !== ticketDoCliente.id || user.id !== ticketDoCliente.customerId) {
+      throw new DomainError('not_found', 'Chamado não encontrado')
+    }
+    return ticketDoCliente
+  },
 }
 
-const fakeAttachments = {
-  create: async (data: any) => ({ id: 'att1', createdAt: new Date(), ...data }),
+const fakeAttachments: AttachmentRepository = {
+  create: async (data): Promise<Attachment> => ({ id: 'att1', createdAt: new Date(), ...data }),
   findById: async () => null,
 }
 
-const ticket = { id: 't1', customerId: 'c1' }
+const dono: CurrentUser = { id: 'c1', role: 'customer' }
+const outro: CurrentUser = { id: 'c2', role: 'customer' }
+const arquivo: UploadedFile = { originalName: 'a.txt', mimeType: 'text/plain', size: 10, content: Buffer.from('') }
 
 describe('AttachmentService', () => {
-  const service = new AttachmentService(fakeAttachments, fakeTicketService(ticket))
+  // Nenhum destes casos chega a gravar, então a pasta nunca é criada.
+  const service = new AttachmentService(fakeAttachments, tickets, 'pasta-que-nao-existe')
 
   it('exige arquivo', async () => {
-    const req: any = { user: { id: 'c1', role: 'customer' } }
-    await expect(service.upload(req, 't1')).rejects.toMatchObject({ status: 422 })
+    await expect(service.upload(dono, 't1', undefined)).rejects.toMatchObject({ code: 'validation_error' })
   })
 
   it('recusa arquivo maior que 5 MB', async () => {
-    const req: any = {
-      user: { id: 'c1', role: 'customer' },
-      file: { size: 5 * 1024 * 1024 + 1, mimetype: 'text/plain', originalname: 'a.txt', buffer: Buffer.from('') },
-    }
-    await expect(service.upload(req, 't1')).rejects.toMatchObject({ status: 413, code: 'file_too_large' })
+    const grande = { ...arquivo, size: 5 * 1024 * 1024 + 1 }
+    await expect(service.upload(dono, 't1', grande)).rejects.toMatchObject({ code: 'file_too_large' })
   })
 
   it('recusa tipo não suportado', async () => {
-    const req: any = {
-      user: { id: 'c1', role: 'customer' },
-      file: { size: 10, mimetype: 'image/gif', originalname: 'a.gif', buffer: Buffer.from('') },
-    }
-    await expect(service.upload(req, 't1')).rejects.toMatchObject({ status: 415, code: 'unsupported_type' })
+    const gif = { ...arquivo, originalName: 'a.gif', mimeType: 'image/gif' }
+    await expect(service.upload(dono, 't1', gif)).rejects.toMatchObject({ code: 'unsupported_type' })
   })
 
   it('não deixa outro cliente enviar', async () => {
-    const req: any = { user: { id: 'c2', role: 'customer' } }
-    await expect(service.upload(req, 't1')).rejects.toMatchObject({ status: 404 })
+    await expect(service.upload(outro, 't1', undefined)).rejects.toMatchObject({ code: 'not_found' })
   })
 })

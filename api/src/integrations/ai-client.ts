@@ -1,7 +1,7 @@
 import OpenAI from 'openai'
 import { TICKET_CATEGORIES, TICKET_PRIORITIES, TicketCategory, TicketPriority } from '../domain/ticket'
 
-export type Classification = {
+type Classification = {
   category: TicketCategory
   priority: TicketPriority
 }
@@ -47,48 +47,58 @@ export function suggestReplyFake(input: { customerName: string; title: string })
   return `Olá, ${input.customerName}! Recebemos o seu chamado "${input.title}" e a nossa equipe já está analisando.`
 }
 
-function openaiClient() {
-  return new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+export interface AiClient {
+  classifyTicket(ticket: TicketInput): Promise<Classification>
+  suggestReply(input: { customerName: string } & TicketInput): Promise<string>
 }
 
-async function classifyWithOpenAI(ticket: TicketInput): Promise<Classification> {
-  const completion = await openaiClient().chat.completions.create({
-    model: MODEL,
-    response_format: { type: 'json_object' },
-    messages: [
-      {
-        role: 'system',
-        content:
-          'Você classifica chamados de suporte. Responda só com JSON no formato {"category": "...", "priority": "..."}. ' +
-          `category: ${TICKET_CATEGORIES.join(', ')}. priority: ${TICKET_PRIORITIES.join(', ')}.`,
-      },
-      { role: 'user', content: `Título: ${ticket.title}\n\nDescrição: ${ticket.description}` },
-    ],
-  })
-  const data = JSON.parse(completion.choices[0].message.content || '{}')
-  if (!TICKET_CATEGORIES.includes(data.category) || !TICKET_PRIORITIES.includes(data.priority)) {
-    throw new Error('resposta da IA fora do formato')
-  }
-  return { category: data.category, priority: data.priority }
+const fakeClient: AiClient = {
+  async classifyTicket(ticket) {
+    return classifyFake(ticket)
+  },
+  async suggestReply(input) {
+    return suggestReplyFake(input)
+  },
 }
 
-export async function classifyTicket(ticket: TicketInput): Promise<Classification> {
-  if (process.env.AI_MODE === 'openai') {
-    return classifyWithOpenAI(ticket)
+function openaiClient(apiKey: string | undefined): AiClient {
+  // Criado a cada chamada: sem chave, o erro aparece no uso, e não ao subir a API.
+  const connect = () => new OpenAI({ apiKey })
+  return {
+    async classifyTicket(ticket) {
+      const completion = await connect().chat.completions.create({
+        model: MODEL,
+        response_format: { type: 'json_object' },
+        messages: [
+          {
+            role: 'system',
+            content:
+              'Você classifica chamados de suporte. Responda só com JSON no formato {"category": "...", "priority": "..."}. ' +
+              `category: ${TICKET_CATEGORIES.join(', ')}. priority: ${TICKET_PRIORITIES.join(', ')}.`,
+          },
+          { role: 'user', content: `Título: ${ticket.title}\n\nDescrição: ${ticket.description}` },
+        ],
+      })
+      const data = JSON.parse(completion.choices[0].message.content || '{}')
+      if (!TICKET_CATEGORIES.includes(data.category) || !TICKET_PRIORITIES.includes(data.priority)) {
+        throw new Error('resposta da IA fora do formato')
+      }
+      return { category: data.category, priority: data.priority }
+    },
+
+    async suggestReply({ customerName, title, description }) {
+      const completion = await connect().chat.completions.create({
+        model: MODEL,
+        messages: [
+          { role: 'system', content: 'Você é um atendente de suporte educado. Escreva uma resposta curta em português.' },
+          { role: 'user', content: `Cliente: ${customerName}\nTítulo: ${title}\n\n${description}` },
+        ],
+      })
+      return completion.choices[0].message.content || ''
+    },
   }
-  return classifyFake(ticket)
 }
 
-export async function suggestReply(input: { customerName: string; title: string; description: string }) {
-  if (process.env.AI_MODE === 'openai') {
-    const completion = await openaiClient().chat.completions.create({
-      model: MODEL,
-      messages: [
-        { role: 'system', content: 'Você é um atendente de suporte educado. Escreva uma resposta curta em português.' },
-        { role: 'user', content: `Cliente: ${input.customerName}\nTítulo: ${input.title}\n\n${input.description}` },
-      ],
-    })
-    return completion.choices[0].message.content || ''
-  }
-  return suggestReplyFake(input)
+export function createAiClient({ mode, apiKey }: { mode: 'fake' | 'openai'; apiKey?: string }): AiClient {
+  return mode === 'openai' ? openaiClient(apiKey) : fakeClient
 }

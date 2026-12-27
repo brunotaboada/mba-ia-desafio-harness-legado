@@ -1,15 +1,9 @@
 import { defineConfig } from 'vitest/config'
 
-try {
-  process.loadEnvFile('.env')
-} catch {}
-
+// O banco vem do ambiente: rode por `node scripts/integracao.mjs`, que usa o banco de teste desta cópia.
 export default defineConfig({
   test: {
     include: ['test/integration/**/*.test.ts'],
     fileParallelism: false,
-    env: {
-      DATABASE_URL: process.env.DATABASE_URL_TEST || '',
-    },
   },
 })
