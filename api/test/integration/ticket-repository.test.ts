@@ -31,7 +31,13 @@ describe('PrismaTicketRepository', () => {
 
   it('lista paginado, mais recentes primeiro, filtrando por cliente e status', async () => {
     for (let i = 0; i < 22; i++) {
-      await ticketRepository.create({ title: `Chamado ${i}`, description: 'Descrição de teste', customerId: otherCustomerId })
+      const { id } = await ticketRepository.create({
+        title: `Chamado ${i}`,
+        description: 'Descrição de teste',
+        customerId: otherCustomerId,
+      })
+      // Dois chamados criados no mesmo milissegundo empatariam na ordenação.
+      await prisma.ticket.update({ where: { id }, data: { createdAt: new Date(2024, 0, 1, 0, 0, i) } })
     }
     const page1 = await ticketRepository.list({ customerId: otherCustomerId }, 1, 20)
     expect(page1.total).toBe(22)
