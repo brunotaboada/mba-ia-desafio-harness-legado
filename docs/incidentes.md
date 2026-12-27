@@ -18,12 +18,12 @@ Para registrar um novo: o que aconteceu, a mudança e o hash do commit que a fez
 
 ## 3. Processos esquecidos no ar
 
-- **O que aconteceu:** ao subir o sistema antigo para medir o comportamento, o agente apagou o banco e deixou a API e o worker rodando. Eles continuaram na porta 4000, repetindo erro de conexão, e responderam à rodada seguinte de testes, que falhou por um motivo que não era o dela.
+- **O que aconteceu:** ao subir o sistema antigo para medir o comportamento, o agente apagou o banco e deixou a API e o worker rodando. Eles continuaram na porta 4000, repetindo erro de conexão, e foi contra eles que a rodada seguinte de testes rodou.
 - **Mudança:** a subida registra cada processo que inicia, e `node scripts/derrubar.mjs` encerra o grupo inteiro de cada um. A subida seguinte também encerra os da anterior.
 - **Commit:** `2f3ab62`
 
 ## 4. Um pacote removido, 51 linhas de lockfile alteradas
 
-- **O que aconteceu:** ao tirar o `lodash`, que ninguém usava, o agente refez o `package-lock.json` com o npm, que reescreveu metadados de pacotes sem relação com a mudança. O diff só foi lido depois, e a remoção, refeita: eram 7 linhas.
+- **O que aconteceu:** ao tirar o `lodash`, que ninguém usava, o agente refez o `package-lock.json` com o npm, que reescreveu metadados de pacotes sem relação com a mudança. Refeita só com o que era do `lodash`, a remoção tinha 7 linhas.
 - **Mudança:** `docs/ambiente.md` ganhou a seção "Mexer em dependência", com a conferência do diff antes do commit. A subida só usa `npm ci`, que não altera o lockfile.
 - **Commit:** `5ef6186`
